@@ -7844,12 +7844,12 @@ impl Z3Translator {
         Some(result._eq(&ok) & err._eq(&bad) & pushed._eq(&push))
     }
 
-    /// `check_transaction` plus its fast path. Empty inputs or outputs, the input
-    /// and output caps, a negative or above-max output, a coinbase script outside
-    /// the parsed length window, an output-sum overflow, a total outside the money
-    /// range, a stripped size whose scaled weight exceeds the block maximum, and a
-    /// duplicate prevout are invalid. The census edits drop the negative test and
-    /// key the duplicate set by txid alone.
+    /// `check_transaction` plus its fast path. Empty inputs or outputs, optional
+    /// input/output count caps when present in the body, a negative or above-max
+    /// output, a coinbase script outside the parsed length window, an output-sum
+    /// overflow, a total outside the money range, a stripped size whose scaled
+    /// weight exceeds the block maximum, and a duplicate prevout are invalid.
+    /// The census edits drop the negative test and key the duplicate set by txid alone.
     fn try_check_tx<'a>(&'a self, block: &Block, vars: &mut Z3VarMap<'a>) -> Option<Bool<'a>> {
         let parsed = parse_check_tx(block)?;
         let result = vars.get("result")?.as_int()?;
@@ -7879,8 +7879,13 @@ impl Z3Translator {
             total.gt(&max_money)
         };
         let empty = inputs.clone()._eq(&zero) | outputs.clone()._eq(&zero);
-        let counts = inputs.gt(&Int::from_i64(&self.ctx, parsed.max_inputs))
-            | outputs.gt(&Int::from_i64(&self.ctx, parsed.max_outputs));
+        let mut counts = Bool::from_bool(&self.ctx, false);
+        if let Some(max_inputs) = parsed.max_inputs {
+            counts |= inputs.gt(&Int::from_i64(&self.ctx, max_inputs));
+        }
+        if let Some(max_outputs) = parsed.max_outputs {
+            counts |= outputs.gt(&Int::from_i64(&self.ctx, max_outputs));
+        }
         let coin_bad = coinbase
             & (siglen.lt(&Int::from_i64(&self.ctx, parsed.coin_lo))
                 | siglen.gt(&Int::from_i64(&self.ctx, parsed.coin_hi)));
@@ -22011,8 +22016,8 @@ fn is_opcode_window(expr: &Expr) -> bool {
 }
 
 struct CheckTx {
-    max_inputs: i64,
-    max_outputs: i64,
+    max_inputs: Option<i64>,
+    max_outputs: Option<i64>,
     max_money: i64,
     max_weight: i64,
     scale: i64,
@@ -22059,8 +22064,6 @@ fn parse_check_tx(block: &Block) -> Option<CheckTx> {
     if !found.saw_over
         || !found.saw_empty_in
         || !found.saw_empty_out
-        || !found.saw_max_in
-        || !found.saw_max_out
         || !found.saw_weight
         || !found.saw_add
         || !found.saw_size
@@ -22078,8 +22081,12 @@ fn parse_check_tx(block: &Block) -> Option<CheckTx> {
         return None;
     }
     Some(CheckTx {
-        max_inputs: crate::parser::spec_expr::impl_u64("MAX_INPUTS") as i64,
-        max_outputs: crate::parser::spec_expr::impl_u64("MAX_OUTPUTS") as i64,
+        max_inputs: found
+            .saw_max_in
+            .then(|| crate::parser::spec_expr::impl_u64("MAX_INPUTS") as i64),
+        max_outputs: found
+            .saw_max_out
+            .then(|| crate::parser::spec_expr::impl_u64("MAX_OUTPUTS") as i64),
         max_money: crate::parser::spec_expr::impl_u64("MAX_MONEY") as i64,
         max_weight: crate::parser::spec_expr::impl_u64("MAX_BLOCK_WEIGHT") as i64,
         scale: found.scale?,

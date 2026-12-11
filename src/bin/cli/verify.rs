@@ -18953,6 +18953,74 @@ mod check_transaction_identity {
             "keying duplicates by txid must flip the identity, got {predicate_result:?}"
         );
     }
+
+    fn strip_guard_blocks(src: &str, needle: &str) -> String {
+        let mut out = src.to_string();
+        while let Some(pos) = out.find(needle) {
+            let start = out[..pos].rfind("if ").unwrap_or(pos);
+            let rest = &out[pos..];
+            let open = rest.find('{').expect("guard open brace");
+            let mut depth = 0i32;
+            let mut end = None;
+            for (i, byte) in rest[open..].bytes().enumerate() {
+                if byte == b'{' {
+                    depth += 1;
+                } else if byte == b'}' {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(pos + open + i + 1);
+                        break;
+                    }
+                }
+            }
+            let end = end.expect("guard close brace");
+            out.replace_range(start..end, "");
+        }
+        out
+    }
+
+    #[test]
+    fn check_transaction_without_count_caps_translates_and_flips_on_cap_mismatch() {
+        if !consensus_workspace_present() {
+            return;
+        }
+        let path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../blvm-consensus/src/transaction.rs");
+        let src = std::fs::read_to_string(&path).expect("transaction.rs");
+        let fast = fn_body(&src, "check_transaction_fast_path");
+        let check = fn_body(&src, "check_transaction");
+        let uncapped = strip_guard_blocks(
+            &strip_guard_blocks(&check, "tx.inputs.len() > MAX_INPUTS"),
+            "tx.outputs.len() > MAX_OUTPUTS",
+        );
+        let uncapped_fn = stitch(&fast, &uncapped);
+        let uncapped_block = uncapped_fn.block.clone();
+        let uncapped_clause = quote::quote!(#uncapped_block).to_string();
+        match identity_query(&uncapped_fn, &uncapped_clause) {
+            VerificationResult::Passed { body_translated } => {
+                assert!(
+                    body_translated,
+                    "uncapped check_transaction must translate the body"
+                );
+            }
+            other => panic!("uncapped check_transaction must pass identity, got {other:?}"),
+        }
+        let with_output_cap = format!(
+            "if tx.outputs.len() > MAX_OUTPUTS {{ return Ok(ValidationResult::Invalid(String::new())); }}\n{uncapped}"
+        );
+        let capped_fn = stitch(&fast, &with_output_cap);
+        let mismatch = identity_query(&capped_fn, &uncapped_clause);
+        assert!(
+            matches!(
+                mismatch,
+                VerificationResult::Failed {
+                    kind: FailureKind::Counterexample,
+                    ..
+                }
+            ),
+            "adding MAX_OUTPUTS cap against uncapped clause must produce a counterexample, got {mismatch:?}"
+        );
+    }
 }
 
 #[cfg(all(test, feature = "z3"))]

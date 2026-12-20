@@ -56,11 +56,20 @@ PROTOCOL.md#Formula:F_CSFSUnknownPubkeyValid	PROTOCOL.md	F_CSFSUnknownPubkeyVali
 PROTOCOL.md#Formula:F_CSFSZeroPubkeyInvalid	PROTOCOL.md	F_CSFSZeroPubkeyInvalid	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CastToBoolSummary	PROTOCOL.md	F_CastToBoolSummary	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CheckMultisigCountsPubkeys	PROTOCOL.md	F_CheckMultisigCountsPubkeys	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CheckShrincsElementLimitUniform	PROTOCOL.md	F_CheckShrincsElementLimitUniform	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CheckShrincsExplicitZeroHashTypeRejected	PROTOCOL.md	F_CheckShrincsExplicitZeroHashTypeRejected	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CheckShrincsValidationWeightCost	PROTOCOL.md	F_CheckShrincsValidationWeightCost	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CltvRejectsAboveU32	PROTOCOL.md	F_CltvRejectsAboveU32	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CltvRejectsNegative	PROTOCOL.md	F_CltvRejectsNegative	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CoinbaseScriptSigMax	PROTOCOL.md	F_CoinbaseScriptSigMax	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CoinbaseScriptSigMin	PROTOCOL.md	F_CoinbaseScriptSigMin	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CsfsTestnet4Inactive	PROTOCOL.md	F_CsfsTestnet4Inactive	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CsmuxBip340SignatureSize	PROTOCOL.md	F_CsmuxBip340SignatureSize	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CsmuxDefaultSighashRejected	PROTOCOL.md	F_CsmuxDefaultSighashRejected	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CsmuxElementLimit	PROTOCOL.md	F_CsmuxElementLimit	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CsmuxLeafVersion	PROTOCOL.md	F_CsmuxLeafVersion	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CsmuxSchnorrCost	PROTOCOL.md	F_CsmuxSchnorrCost	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_CsmuxSchnorrFlag	PROTOCOL.md	F_CsmuxSchnorrFlag	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CsvDisableBitSkipsVersion	PROTOCOL.md	F_CsvDisableBitSkipsVersion	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CsvVersionBelowTwoFails	PROTOCOL.md	F_CsvVersionBelowTwoFails	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_CtvTestnet4Inactive	PROTOCOL.md	F_CtvTestnet4Inactive	unsupported	model_unwritten
@@ -99,9 +108,21 @@ PROTOCOL.md#Formula:F_NestedRedeemPushCanonical	PROTOCOL.md	F_NestedRedeemPushCa
 PROTOCOL.md#Formula:F_NextWorkClamped	PROTOCOL.md	F_NextWorkClamped	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_NoDuplicateInputs	PROTOCOL.md	F_NoDuplicateInputs	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_NonDerAbortsScript	PROTOCOL.md	F_NonDerAbortsScript	unsupported	model_unwritten
-PROTOCOL.md#Formula:F_OffBoundaryParentBits	PROTOCOL.md	F_OffBoundaryParentBits	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_OffBoundaryParentBits	PROTOCOL.md	F_OffBoundaryParentBits	unsupported	parse_failed
 PROTOCOL.md#Formula:F_OutputSumBounded	PROTOCOL.md	F_OutputSumBounded	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P2mrControlBlockDepthExceedsMax	PROTOCOL.md	F_P2mrControlBlockDepthExceedsMax	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P2mrControlBlockParityZeroInvalid	PROTOCOL.md	F_P2mrControlBlockParityZeroInvalid	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P2mrControlBlockSizeValid	PROTOCOL.md	F_P2mrControlBlockSizeValid	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P2mrOutputScriptLengthInvalid	PROTOCOL.md	F_P2mrOutputScriptLengthInvalid	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_P2shUnknownWitnessSucceeds	PROTOCOL.md	F_P2shUnknownWitnessSucceeds	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P521ExplicitZeroHashTypeRejected	PROTOCOL.md	F_P521ExplicitZeroHashTypeRejected	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P521KeyVersion	PROTOCOL.md	F_P521KeyVersion	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P521Packed66PubkeySize	PROTOCOL.md	F_P521Packed66PubkeySize	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P521SignatureSizeWithoutHashType	PROTOCOL.md	F_P521SignatureSizeWithoutHashType	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_P521ValidationWeightCost	PROTOCOL.md	F_P521ValidationWeightCost	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_PanicShrincsFlag	PROTOCOL.md	F_PanicShrincsFlag	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_PanicShrincsStatefulCost	PROTOCOL.md	F_PanicShrincsStatefulCost	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_PanicShrincsStatelessCost	PROTOCOL.md	F_PanicShrincsStatelessCost	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_ProofEqualHashAccepted	PROTOCOL.md	F_ProofEqualHashAccepted	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_ProofNegativeCompactRejected	PROTOCOL.md	F_ProofNegativeCompactRejected	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_RelativeLockUnsignedVersion	PROTOCOL.md	F_RelativeLockUnsignedVersion	unsupported	model_unwritten
@@ -113,6 +134,9 @@ PROTOCOL.md#Formula:F_SequenceLockTimeMask	PROTOCOL.md	F_SequenceLockTimeMask	un
 PROTOCOL.md#Formula:F_SequenceTimeEncoding	PROTOCOL.md	F_SequenceTimeEncoding	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_SequenceTypeHeightWhenBit22Clear	PROTOCOL.md	F_SequenceTypeHeightWhenBit22Clear	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_SequenceTypeTimeWhenBit22Set	PROTOCOL.md	F_SequenceTypeTimeWhenBit22Set	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_ShrincsStatefulDepthFromIndicator	PROTOCOL.md	F_ShrincsStatefulDepthFromIndicator	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_ShrincsStatefulLeafIndexOutOfRange	PROTOCOL.md	F_ShrincsStatefulLeafIndexOutOfRange	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_ShrincsStatelessSignatureSize	PROTOCOL.md	F_ShrincsStatelessSignatureSize	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_SighashBase	PROTOCOL.md	F_SighashBase	lean_statement	
 PROTOCOL.md#Formula:F_SigopCountPushOpcode	PROTOCOL.md	F_SigopCountPushOpcode	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_SpecLockWitness	PROTOCOL.md	F_SpecLockWitness	unsupported	model_unwritten
@@ -140,7 +164,7 @@ PROTOCOL.md#Formula:F_UpgradableProgramShape	PROTOCOL.md	F_UpgradableProgramShap
 PROTOCOL.md#Formula:F_WeightEquiv	PROTOCOL.md	F_WeightEquiv	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_WeightToVSizeCeiling	PROTOCOL.md	F_WeightToVSizeCeiling	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_WeightToVSizeFloor	PROTOCOL.md	F_WeightToVSizeFloor	unsupported	model_unwritten
-PROTOCOL.md#Formula:F_WitnessCommitmentShape	PROTOCOL.md	F_WitnessCommitmentShape	unsupported	model_unwritten
+PROTOCOL.md#Formula:F_WitnessCommitmentShape	PROTOCOL.md	F_WitnessCommitmentShape	lean_statement	
 PROTOCOL.md#Formula:F_WitnessEmptyByLength	PROTOCOL.md	F_WitnessEmptyByLength	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_WitnessPayloadByte	PROTOCOL.md	F_WitnessPayloadByte	unsupported	model_unwritten
 PROTOCOL.md#Formula:F_WitnessPayloadEmpty	PROTOCOL.md	F_WitnessPayloadEmpty	unsupported	model_unwritten
@@ -165,7 +189,7 @@ PROTOCOL.md#Theorem:11.4.2	PROTOCOL.md	11.4.2	unsupported	parse_failed
 PROTOCOL.md#Theorem:11.4.3	PROTOCOL.md	11.4.3	unsupported	parse_failed
 PROTOCOL.md#Theorem:13.3.2.1	PROTOCOL.md	13.3.2.1	unsupported	model_unwritten
 PROTOCOL.md#Theorem:13.3.2.2	PROTOCOL.md	13.3.2.2	unsupported	parse_failed
-PROTOCOL.md#Theorem:13.3.5.1	PROTOCOL.md	13.3.5.1	unsupported	parse_failed
+PROTOCOL.md#Theorem:13.3.5.1	PROTOCOL.md	13.3.5.1	unsupported	model_unwritten
 PROTOCOL.md#Theorem:13.3.5.2	PROTOCOL.md	13.3.5.2	unsupported	parse_failed
 PROTOCOL.md#Theorem:13.3.5.3	PROTOCOL.md	13.3.5.3	unsupported	parse_failed
 PROTOCOL.md#Theorem:5.1.1	PROTOCOL.md	5.1.1	unsupported	parse_failed

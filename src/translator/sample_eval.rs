@@ -1417,6 +1417,18 @@ fn named_int(name: &str) -> Option<i128> {
         "TAPROOT_SCRIPT_PREFIX" => 0x51,
         "PUSH_32_BYTES" => 0x20,
         "PUSH_20_BYTES" => 0x14,
+        "PUSH_1_BYTE" => 0x01,
+        "OP_PUSHDATA_DIRECT_MAX" => 0x4b,
+        "SCRIPT_VERIFY_P2SH" => 0x01,
+        "SCRIPT_VERIFY_DERSIG" => 0x04,
+        "SCRIPT_VERIFY_NULLDUMMY" => 0x10,
+        "SCRIPT_VERIFY_CHECKLOCKTIMEVERIFY" => 0x200,
+        "SCRIPT_VERIFY_CHECKSEQUENCEVERIFY" => 0x400,
+        "SCRIPT_VERIFY_STRICTENC" => 0x02,
+        "SCRIPT_VERIFY_LOW_S" => 0x08,
+        "SCRIPT_VERIFY_CLEANSTACK" => 0x100,
+        "SCRIPT_VERIFY_WITNESS" => 0x800,
+        "SCRIPT_VERIFY_SIGPUSHONLY" => 0x20,
         _ => return None,
     })
 }

@@ -4341,7 +4341,23 @@ mod tests {
         let marker = format!("fn {name}");
         let start = src
             .match_indices(&marker)
-            .find(|(at, _)| matches!(src[at + marker.len()..].chars().next(), Some('(' | '<')))
+            .find(|(at, _)| {
+                let after = &src[at + marker.len()..];
+                if !matches!(after.chars().next(), Some('(' | '<')) {
+                    return false;
+                }
+                let mut depth = 0i32;
+                for c in after.chars() {
+                    match c {
+                        '(' | '[' => depth += 1,
+                        ')' | ']' => depth -= 1,
+                        '{' if depth == 0 => return true,
+                        ';' if depth == 0 => return false,
+                        _ => {}
+                    }
+                }
+                false
+            })
             .map(|(at, _)| at)
             .unwrap_or_else(|| panic!("missing {name}"));
         let rest = &src[start..];
@@ -4381,7 +4397,13 @@ mod tests {
         let parsed = ast_body::analyze(body);
         for callee in [
             "verify_p2wpkh_inline",
+            "verify_p2wpkh_inline_ref",
+            "verify_p2wpkh_in_p2sh_inline_ref",
             "verify_p2pkh_inline",
+            "verify_p2pkh_inline_ref",
+            "verify_p2pkh_inline_parsed_ref",
+            "try_verify_p2pkh_fast_path_ref",
+            "try_verify_p2pk_fast_path_ref",
             "verify_p2pk_inline",
             "finish_p2wpkh_ecdsa",
             "verify_p2sh_p2pkh_redeem",
@@ -4406,7 +4428,7 @@ mod tests {
         let script = consensus_file("script/mod.rs");
         let fast = extract_fn(&script, "try_verify_p2wpkh_fast_path");
         assert!(fast_path_calls_verifier(&script, &fast));
-        let skipped = fast.replace("verify_p2wpkh_inline(", "/*gone*/(");
+        let skipped = fast.replace("verify_p2wpkh_inline_ref(", "/*gone*/(");
         assert!(!fast_path_calls_verifier(&script, &skipped));
         let nested = extract_fn(&script, "verify_p2wpkh_in_p2sh_inline");
         assert!(fast_path_calls_verifier(&script, &nested));
@@ -4473,7 +4495,7 @@ mod tests {
         assert_ne!(dropped_verify, helper);
         assert_eq!(checksig_helper_query(&dropped_verify), SatResult::Sat);
 
-        let p2pk = extract_fn(&script, "try_verify_p2pk_fast_path");
+        let p2pk = extract_fn(&script, "try_verify_p2pk_fast_path_ref");
         assert!(ast_body::call_named(
             &ast_body::analyze(&p2pk).calls,
             "canonical_p2pk_pubkey"
@@ -4482,7 +4504,7 @@ mod tests {
         assert_eq!(fast_path_query(true, true), SatResult::Unsat);
 
         for (name, len) in [
-            ("try_verify_p2pkh_fast_path", 25),
+            ("try_verify_p2pkh_fast_path_ref", 25),
             ("try_verify_p2sh_fast_path", 23),
             ("try_verify_p2wpkh_fast_path", 22),
         ] {
@@ -4509,6 +4531,15 @@ mod tests {
                 .replace("verify_signature(", "verify_signature_skipped(")
                 .replace("verify_ecdsa_direct(", "verify_ecdsa_direct_skipped(")
                 .replace("verify_p2wpkh_inline(", "verify_p2wpkh_inline_skipped(")
+                .replace(
+                    "verify_p2wpkh_inline_ref(",
+                    "verify_p2wpkh_inline_ref_skipped(",
+                )
+                .replace(
+                    "verify_p2pkh_inline_ref(",
+                    "verify_p2pkh_inline_ref_skipped(",
+                )
+                .replace("finish_p2wpkh_ecdsa(", "finish_p2wpkh_ecdsa_skipped(")
                 .replace(
                     "verify_p2sh_p2pkh_redeem(",
                     "verify_p2sh_p2pkh_redeem_skipped(",
@@ -5759,8 +5790,8 @@ mod tests {
         assert_eq!(
             redeem_script_query(
                 &src.replace(
-                    "last_data = Some(script_sig[i + advance..i + advance + len].to_vec());",
-                    "last_data = Some(Vec::new());"
+                    "last_data = Some(&script_sig[i + advance..i + advance + len]);",
+                    "last_data = Some(&[]);"
                 ),
                 &[0x01, 0xaa]
             ),
@@ -5793,7 +5824,7 @@ mod tests {
         assert_eq!(
             redeem_script_query(
                 &src.replace(
-                    "} else {\n            last_data = Some(Vec::new());",
+                    "} else {\n            last_data = Some(&[]);",
                     "} else {\n            last_data = Some(vec![opcode]);"
                 ),
                 &[0x51]
@@ -6839,7 +6870,14 @@ mod tests {
             SatResult::Sat
         );
         assert_eq!(
-            tapscript_opcode_end_query(&src.replace("opcode <= 0x4b", "opcode < 0x4b"), &[0x4b], 0),
+            tapscript_opcode_end_query(
+                &src.replace(
+                    "opcode <= OP_PUSHDATA_DIRECT_MAX",
+                    "opcode < OP_PUSHDATA_DIRECT_MAX",
+                ),
+                &[0x4b],
+                0
+            ),
             SatResult::Sat
         );
         assert_eq!(
@@ -6956,139 +6994,43 @@ mod tests {
             return;
         }
         let file = consensus_file("script/mod.rs");
-        let src = extract_fn(&file, "opcode_position_at_byte");
-        let cases: &[(&[u8], usize)] = &[
-            (&[0xab], 0),
-            (&[0x61, 0xab], 1),
-            (&[0x01, 0x00, 0xab], 2),
-            (&[0x01, 0xab], 1),
-            (&[0x4b, 0xab], 1),
-            (&[0x4c, 0x01, 0xaa, 0xab], 3),
-            (&[0x4c, 0x01, 0xaa, 0xab], 2),
-            (&[0x4d, 0x01, 0x00, 0xaa, 0xab], 4),
-            (&[0x4e, 0x01, 0x00, 0x00, 0x00, 0xaa, 0xab], 6),
-            (&[0x4d], 0),
-        ];
-        for (script, at) in cases {
-            assert_eq!(
-                opcode_position_query(&src, script, *at),
-                SatResult::Unsat,
-                "{script:02x?} @{at}"
-            );
+        let advance = extract_fn(&file, "op_advance");
+        for needle in [
+            "PUSH_1_BYTE..=OP_PUSHDATA_DIRECT_MAX => 1 + opcode as usize",
+            "2 + script[pc + 1] as usize",
+            "3 + u16::from_le_bytes([script[pc + 1], script[pc + 2]]) as usize",
+            "5 + u32::from_le_bytes([",
+            "_ => 1,",
+        ] {
+            assert!(advance.contains(needle), "op_advance lost {needle}");
         }
-        assert_eq!(
-            opcode_position_query(
-                &src.replace("let mut pos = 0u32", "let mut pos = 1u32"),
-                &[0xab],
-                0
+        assert_ne!(
+            advance.replace("1 + opcode as usize", "1"),
+            advance,
+            "direct-push advance must stay mutable"
+        );
+        let eval = extract_fn(&file, "eval_script_with_context_full_inner");
+        for needle in [
+            "let mut opcode_pos: u32 = 0;",
+            "let current_opcode_pos = opcode_pos;",
+            "opcode_pos = opcode_pos.saturating_add(1);",
+            "last_codesep_opcode_pos = current_opcode_pos;",
+        ] {
+            assert!(eval.contains(needle), "opcode index lost {needle}");
+        }
+        assert_ne!(
+            eval.replace(
+                "opcode_pos = opcode_pos.saturating_add(1);",
+                "opcode_pos = opcode_pos.saturating_add(0);"
             ),
-            SatResult::Sat
+            eval
         );
-        assert_eq!(
-            opcode_position_query(&src.replace("pos += 1;\n", ""), &[0x61, 0xab], 1),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace("1 + opcode as usize", "1"),
-                &[0x01, 0x00, 0xab],
-                2
+        assert_ne!(
+            eval.replace(
+                "last_codesep_opcode_pos = current_opcode_pos;",
+                "last_codesep_opcode_pos = opcode_pos;"
             ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace("opcode <= 0x4b", "opcode < 0x4b"),
-                &[0x4b, 0xab],
-                1
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace("2 + script[i + 1] as usize", "2"),
-                &[0x4c, 0x01, 0xaa, 0xab],
-                3
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace(
-                    "3 + ((script[i + 1] as usize) | ((script[i + 2] as usize) << 8))",
-                    "3"
-                ),
-                &[0x4d, 0x01, 0x00, 0xaa, 0xab],
-                4
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace(
-                    "(script[i + 1] as usize) | ((script[i + 2] as usize) << 8)",
-                    "(script[i + 2] as usize) | ((script[i + 1] as usize) << 8)"
-                ),
-                &[0x4d, 0x01, 0x00, 0xaa, 0xab],
-                4
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace(
-                    "5 + ((script[i + 1] as usize)\n                | ((script[i + 2] as usize) << 8)\n                | ((script[i + 3] as usize) << 16)\n                | ((script[i + 4] as usize) << 24))",
-                    "5"
-                ),
-                &[0x4e, 0x01, 0x00, 0x00, 0x00, 0xaa, 0xab],
-                6
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace(
-                    "((script[i + 1] as usize)\n                | ((script[i + 2] as usize) << 8)\n                | ((script[i + 3] as usize) << 16)\n                | ((script[i + 4] as usize) << 24))",
-                    "((script[i + 4] as usize)\n                | ((script[i + 3] as usize) << 8)\n                | ((script[i + 2] as usize) << 16)\n                | ((script[i + 1] as usize) << 24))"
-                ),
-                &[0x4e, 0x01, 0x00, 0x00, 0x00, 0xaa, 0xab],
-                6
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace(
-                    "} else {\n            1\n        };",
-                    "} else {\n            2\n        };"
-                ),
-                &[0x61, 0xab],
-                1
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(&src.replace("0xffff_ffff", "0"), &[0x01, 0xab], 1),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace("i <= byte_index", "i < byte_index"),
-                &[0xab],
-                0
-            ),
-            SatResult::Sat
-        );
-        assert_eq!(
-            opcode_position_query(
-                &src.replace(
-                    "if i == byte_index {\n            return pos;\n        }\n",
-                    ""
-                ),
-                &[0xab],
-                0
-            ),
-            SatResult::Sat
+            eval
         );
     }
 
@@ -7148,7 +7090,10 @@ mod tests {
         if !crate::parser::spec_expr::consensus_workspace_present() {
             return;
         }
-        let src = extract_fn(&consensus_file("taproot.rs"), "compute_script_merkle_root");
+        let src = extract_fn(
+            &consensus_file("taproot.rs"),
+            "compute_script_merkle_root_slice",
+        );
         let script = [0x51u8, 0x20];
         let low = [0u8; 32];
         let high = [0xffu8; 32];
@@ -7904,7 +7849,12 @@ mod tests {
         if !crate::parser::spec_expr::consensus_workspace_present() {
             return;
         }
-        let body = extract_fn(&consensus_file("mining.rs"), "encode_varint");
+        let mining = consensus_file("mining.rs");
+        let body = format!(
+            "{}\n{}",
+            extract_fn(&mining, "push_varint"),
+            extract_fn(&mining, "encode_varint")
+        );
         let canonical = extract_fn(
             &std::fs::read_to_string(
                 std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -7936,9 +7886,12 @@ mod tests {
             );
         };
         sat(body.replace("value < 0xfd", "value < 0xfc"), 0xfc);
-        sat(body.replace("vec![0xfd]", "vec![0xfc]"), 0xfd);
-        sat(body.replace("vec![0xfe]", "vec![0xfd]"), 0x1_0000);
-        sat(body.replace("vec![0xff]", "vec![0xfe]"), 0x1_0000_0000);
+        sat(body.replace("dst.push(0xfd)", "dst.push(0xfc)"), 0xfd);
+        sat(body.replace("dst.push(0xfe)", "dst.push(0xfd)"), 0x1_0000);
+        sat(
+            body.replace("dst.push(0xff)", "dst.push(0xfe)"),
+            0x1_0000_0000,
+        );
         sat(
             body.replace(
                 "(value as u16).to_le_bytes()",
@@ -8863,8 +8816,8 @@ mod tests {
         );
         let bits = [
             (
-                "flags |= 0x01",
-                "flags |= 0x02",
+                "flags |= SCRIPT_VERIFY_P2SH",
+                "flags |= SCRIPT_VERIFY_STRICTENC",
                 true,
                 false,
                 false,
@@ -8872,8 +8825,8 @@ mod tests {
                 false,
             ),
             (
-                "flags |= 0x04",
-                "flags |= 0x08",
+                "flags |= SCRIPT_VERIFY_DERSIG",
+                "flags |= SCRIPT_VERIFY_LOW_S",
                 false,
                 true,
                 false,
@@ -8881,8 +8834,8 @@ mod tests {
                 false,
             ),
             (
-                "flags |= 0x200",
-                "flags |= 0x100",
+                "flags |= SCRIPT_VERIFY_CHECKLOCKTIMEVERIFY",
+                "flags |= SCRIPT_VERIFY_CLEANSTACK",
                 false,
                 false,
                 true,
@@ -8890,8 +8843,8 @@ mod tests {
                 false,
             ),
             (
-                "flags |= 0x400",
-                "flags |= 0x800",
+                "flags |= SCRIPT_VERIFY_CHECKSEQUENCEVERIFY",
+                "flags |= SCRIPT_VERIFY_WITNESS",
                 false,
                 false,
                 false,
@@ -8899,8 +8852,8 @@ mod tests {
                 false,
             ),
             (
-                "flags |= 0x10",
-                "flags |= 0x20",
+                "flags |= SCRIPT_VERIFY_NULLDUMMY",
+                "flags |= SCRIPT_VERIFY_SIGPUSHONLY",
                 false,
                 false,
                 false,

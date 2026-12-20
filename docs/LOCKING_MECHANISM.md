@@ -220,8 +220,8 @@ cargo spec-lock verify --spec-path ... --crate-path . --format junit > spec-lock
 | Crate | What is counted | Notes |
 |-------|--------|-------|
 | blvm-consensus | 13 functions proved from the body | The check passes, and two body edits make it fail. A passing check is not that count. See the README. |
-| blvm-node | 5 | Dandelion 10.6 |
-| blvm-protocol | 3 | UTXO commitments 11.4 |
+| blvm-node | 8 | Dandelion 10.6, plus 10.1.1 and 10.2.1 |
+| blvm-protocol | 8 | 10.1.1, 11.4 UTXO commitments, and 13.4 peer consensus |
 
 See [SPEC_LOCK_COVERAGE.md](../SPEC_LOCK_COVERAGE.md) for full status.
 

@@ -30,9 +30,9 @@ This guide explains how to add `#[spec_locked("section")]` to functions so they 
 
 | Crate | Annotated (`#[spec_locked]`) | Verified (strict + Z3, CI target) |
 |-------|------------------------------|-----------------------------------|
-| **blvm-consensus** | 281 | re-run `verify`; a green run means Z3 accepted that function's contract |
-| **blvm-node** | 5 | 5 (Dandelion 10.6) |
-| **blvm-protocol** | 6 | 6 (11.4 + 13.4; use `verify --section` when scoping) |
+| **blvm-consensus** | 318 | re-run `verify`; a green run means Z3 accepted that function's contract |
+| **blvm-node** | 8 | 8 (Dandelion 10.6, plus 10.1.1 and 10.2.1) |
+| **blvm-protocol** | 8 | 8 (10.1.1, 11.4, and 13.4; use `verify --section` when scoping) |
 
 Re-check counts with `rg '#\[spec_locked' --glob '*.rs'` or **`cargo spec-lock coverage --format json`**. Stale hard-coded totals in docs are a recurring failure mode—prefer commands.
 

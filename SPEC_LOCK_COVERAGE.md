@@ -17,10 +17,10 @@ rg '#\[spec_locked' --glob '*.rs' ../blvm-consensus/src | wc -l
 
 | Crate | Functions with `#[spec_locked]` |
 |-------|---------------------------------|
-| **blvm-consensus** | **281** |
-| **blvm-node** | **5** (Dandelion 10.6) |
-| **blvm-protocol** | **6** (11.4 UTXO commitments + 13.4 peer consensus) |
-| **Total** | **292** |
+| **blvm-consensus** | **318** |
+| **blvm-node** | **8** (Dandelion 10.6, plus 10.1.1 and 10.2.1) |
+| **blvm-protocol** | **8** (10.1.1, 11.4 UTXO commitments, and 13.4 peer consensus) |
+| **Total** | **334** |
 
 All point to valid Orange Paper sections. With **`PROTOCOL.md` + `ARCHITECTURE.md`** and **`--spec-path`**, locked consensus functions receive spec-derived contracts (**`check-drift`** unparseables = 0; **`SPEC_LOCK_STRICT=1`** + Z3 **`verify`** passes on **blvm-consensus**).
 
@@ -53,11 +53,11 @@ Annotated consensus functions map to these spec sections (each section may have 
 
 ## Maximum Consensus Coverage
 
-**Current status**: The consensus verify job is strict mode and Z3. Re-run `verify` and `coverage` for the current pass count. The attribute count is 281. The body-proof count is 13.
+**Current status**: The consensus verify job is strict mode and Z3. Re-run `verify` and `coverage` for the current pass count. The attribute count is 318. The body-proof count is 13.
 
 | Metric | Value (reconfirm with commands) |
 |--------|----------------------------------|
-| **Z3 + strict (`verify`)** | Exit **0** on **blvm-consensus** is the target. The tree has **281** `#[spec_locked]` attributes. That is not the 13-function body-proof count. |
+| **Z3 + strict (`verify`)** | Exit **0** on **blvm-consensus** is the target. The tree has **318** `#[spec_locked]` attributes. That is not the 13-function body-proof count. |
 | **Parseable (`coverage`)** | Re-run `cargo spec-lock coverage`. Do not treat an old checkout total as current. |
 | **Missing from spec** | **0** (goal: stay **0** after **`check-drift`**) |
 | **Unparseable** | **0** | **check-drift** is blocking in **blvm-consensus** CI |
@@ -115,7 +115,7 @@ blvm-node `dandelion.rs` has `#[spec_locked("10.6")]` on the key functions.
 
 ```bash
 cd blvm-spec-lock
-# blvm-consensus (281 #[spec_locked] attributes on main)
+# blvm-consensus (318 #[spec_locked] attributes on main)
 cargo run --bin cargo-spec-lock -- verify --strict \
   --spec-path ../blvm-spec/PROTOCOL.md ../blvm-spec/ARCHITECTURE.md \
   --crate-path ../blvm-consensus
